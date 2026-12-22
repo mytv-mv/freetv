@@ -311,10 +311,10 @@ main { padding-bottom: 110px; }
  <main>
    <div class="section-head">
      <div><div class="section-title" id="sectionTitle">All channels</div><div class="section-caption" id="sectionCaption">Choose a channel to start watching</div></div>
-     <div class="channel-count" id="channelCount">9 channels</div>
+     <div class="channel-count" id="channelCount">0 channels</div>
    </div>
    <section class="channel-grid" id="channelGrid" aria-label="TV channels"></section>
-   <div class="empty" id="emptyMessage"><strong>No channels found</strong>Try another channel name.</div>
+   <div class="empty" id="emptyMessage"><strong>No channels available</strong>Add or select a custom playlist to display your channels.<br><button class="settings-primary" style="margin-top:16px" onclick="openSidebar();document.getElementById('settingsPanel').classList.add('open');document.getElementById('settingsMenuButton').classList.add('active')">＋ Manage custom playlists</button></div>
  </main>
 
 
@@ -374,27 +374,13 @@ main { padding-bottom: 110px; }
  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
  <script>
- // Add or edit channel stream URLs here. Use streams you are authorized to access.
- let channels = [
-   {name:"MAKKAH TV", category:"Religious", logo:"https://i.imgur.com/lS1QjP3.jpeg", style:"", stream:"http://main.light-ott.net:80/play/live.php?mac=00:1A:79:00:46:AF&stream=373134&extension=ts"},
-   {name:"PEACE TV", category:"Religious", logo:"https://i.imgur.com/scNBSlh.png", style:"", stream:"https://dzkyvlfyge.erbvr.com/PeaceTvEnglish/tracks-v1a1/mono.m3u8"},
-   {name:"ISLAM CHANNEL", category:"Religious", logo:"islam\nCHANNEL", style:"islam", stream:""},
-   {name:"ISLAM TV", category:"Religious", logo:"الإسلام", style:"istv", stream:""},
-   {name:"ALJAZEERA ENGLISH", category:"News", logo:"AJE", style:"aljazeera", stream:"https://live-hls-web-aje-fa.getaj.net/AJE/index.m3u8"},
-   {name:"CNN", category:"News", logo:"CNN", style:"cnn", stream:""},
-   {name:"BBC NEWS", category:"News", logo:"BBC\nNEWS", style:"bbc", stream:"https://d3pxo1qcgzxtxs.cloudfront.net/manifest/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-linear-amc-hlsv3/5ab832c0-311a-4705-9535-5e54ad64b21e/5.m3u8"},
-   {name:"ABC NEWS", category:"News", logo:"ABC", style:"abc", stream:""},
-   {name:"PRESS TV", category:"News", logo:"https://8upload.com/image/6885d3c1e6b4f/IMG_1461.png", style:"", stream:"https://live.presstv.co.uk/hls/presstv.m3u8"}
- ];
-
-
- const DEFAULT_CHANNELS = channels.slice();
+ // MYTV uses custom playlists only. No channels are preloaded.
+ let channels = [];
  let customPlaylists = [];
- let activePlaylistId = "default";
+ let activePlaylistId = "";
  function activeChannels() {
-   if (activePlaylistId === "default") return DEFAULT_CHANNELS;
    const selected = customPlaylists.find(p => p.id === activePlaylistId);
-   return selected ? selected.channels : DEFAULT_CHANNELS;
+   return selected ? selected.channels : [];
  }
  function refreshActiveChannels() { channels = activeChannels(); }
 
@@ -473,7 +459,11 @@ main { padding-bottom: 110px; }
      remove.type = "button"; remove.textContent = "Remove"; remove.setAttribute("aria-label", `Remove ${playlist.name}`);
      remove.onclick = () => {
        customPlaylists = customPlaylists.filter(p => p.id !== playlist.id);
-       if (activePlaylistId === playlist.id) { activePlaylistId = "default"; refreshActiveChannels(); showLive(); }
+       if (activePlaylistId === playlist.id) {
+         activePlaylistId = customPlaylists.length ? customPlaylists[0].id : "";
+         refreshActiveChannels();
+         showLive();
+       }
        saveCustomPlaylists(); renderPlaylistList(); toast("Playlist removed.");
      };
      row.append(choose, remove);
@@ -524,7 +514,9 @@ main { padding-bottom: 110px; }
    try {
      const saved = JSON.parse(localStorage.getItem("mytv_custom_playlists_v1") || "[]");
      if (Array.isArray(saved)) customPlaylists = saved.filter(p => p && typeof p.id === "string" && Array.isArray(p.channels));
-   } catch (error) { customPlaylists = []; }
+     activePlaylistId = customPlaylists.length ? customPlaylists[0].id : "";
+     refreshActiveChannels();
+   } catch (error) { customPlaylists = []; activePlaylistId = ""; channels = []; }
  }
 
  function renderChannels(items = channels) {
@@ -609,12 +601,13 @@ main { padding-bottom: 110px; }
    renderChannels(channels.filter(c => c.name.toLowerCase().includes(q)));
  }
  function showLive() {
-   activePlaylistId = "default"; refreshActiveChannels();
+   refreshActiveChannels();
    setActiveNav("navLive");
    document.getElementById("searchWrap").classList.remove("show");
    document.getElementById("searchInput").value = "";
-   document.getElementById("sectionTitle").textContent = "All channels";
-   document.getElementById("sectionCaption").textContent = "Choose a channel to start watching";
+   const selected = customPlaylists.find(p => p.id === activePlaylistId);
+   document.getElementById("sectionTitle").textContent = selected ? selected.name : "Custom playlists";
+   document.getElementById("sectionCaption").textContent = selected ? "Channels from your selected playlist" : "Add a custom M3U/M3U8 playlist to get started";
    renderChannels(channels);
  }
  function showCategories() {
