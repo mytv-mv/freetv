@@ -200,6 +200,38 @@ button, .channel { touch-action: manipulation; }
   .player-note { display: none; }
 }
 
+
+/* Fixed bottom navigation */
+.bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  padding: 9px max(14px, env(safe-area-inset-right))
+           calc(9px + env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  background: rgba(12, 19, 32, .94);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(20px);
+}
+.bottom-nav button {
+  min-height: 54px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px;
+  border: 1px solid transparent; border-radius: 13px;
+  background: transparent; color: var(--muted);
+  font-size: 12px; font-weight: 650; cursor: pointer;
+}
+.bottom-nav button svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.bottom-nav button.active {
+  color: var(--accent); background: rgba(86,165,255,.11);
+  border-color: rgba(86,165,255,.18);
+}
+main { padding-bottom: 110px; }
+@media (max-width: 560px) {
+  main { padding-bottom: calc(105px + env(safe-area-inset-bottom)); }
+}
+
 </style>
  </head>
  <body>
@@ -227,12 +259,28 @@ button, .channel { touch-action: manipulation; }
 
  <main>
    <div class="section-head">
-     <div><div class="section-title">All channels</div><div class="section-caption">Choose a channel to start watching</div></div>
+     <div><div class="section-title" id="sectionTitle">All channels</div><div class="section-caption" id="sectionCaption">Choose a channel to start watching</div></div>
      <div class="channel-count" id="channelCount">9 channels</div>
    </div>
    <section class="channel-grid" id="channelGrid" aria-label="TV channels"></section>
    <div class="empty" id="emptyMessage"><strong>No channels found</strong>Try another channel name.</div>
  </main>
+
+
+ <nav class="bottom-nav" aria-label="Main navigation">
+   <button type="button" id="navLive" class="active" onclick="showLive()">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m10 9 5 3-5 3z"></path></svg>
+     <span>Live</span>
+   </button>
+   <button type="button" id="navCategory" onclick="showCategories()">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="8" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect><rect x="13" y="13" width="8" height="8" rx="1.5"></rect></svg>
+     <span>Category</span>
+   </button>
+   <button type="button" id="navSearch" onclick="showSearch()">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"></circle><path d="m16.2 16.2 5 5"></path></svg>
+     <span>Search</span>
+   </button>
+ </nav>
 
  <div class="player-overlay" id="playerOverlay" onclick="if(event.target===this)closePlayer()">
    <div class="player-box">
@@ -249,15 +297,15 @@ button, .channel { touch-action: manipulation; }
  <script>
  // Add or edit channel stream URLs here. Use streams you are authorized to access.
  const channels = [
-   {name:"MAKKAH TV", logo:"https://i.imgur.com/lS1QjP3.jpeg", style:"", stream:"http://main.light-ott.net:80/play/live.php?mac=00:1A:79:00:46:AF&stream=373134&extension=ts"},
-   {name:"PEACE TV", logo:"https://i.imgur.com/scNBSlh.png", style:"", stream:"https://dzkyvlfyge.erbvr.com/PeaceTvEnglish/tracks-v1a1/mono.m3u8"},
-   {name:"ISLAM CHANNEL", logo:"islam\nCHANNEL", style:"islam", stream:""},
-   {name:"ISLAM TV", logo:"الإسلام", style:"istv", stream:""},
-   {name:"ALJAZEERA ENGLISH", logo:"AJE", style:"aljazeera", stream:"https://live-hls-web-aje-fa.getaj.net/AJE/index.m3u8"},
-   {name:"CNN", logo:"CNN", style:"cnn", stream:""},
-   {name:"BBC NEWS", logo:"BBC\nNEWS", style:"bbc", stream:"https://d3pxo1qcgzxtxs.cloudfront.net/manifest/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-linear-amc-hlsv3/5ab832c0-311a-4705-9535-5e54ad64b21e/5.m3u8"},
-   {name:"ABC NEWS", logo:"ABC", style:"abc", stream:""},
-   {name:"PRESS TV", logo:"https://8upload.com/image/6885d3c1e6b4f/IMG_1461.png", style:"", stream:"https://live.presstv.co.uk/hls/presstv.m3u8"}
+   {name:"MAKKAH TV", category:"Religious", logo:"https://i.imgur.com/lS1QjP3.jpeg", style:"", stream:"http://main.light-ott.net:80/play/live.php?mac=00:1A:79:00:46:AF&stream=373134&extension=ts"},
+   {name:"PEACE TV", category:"Religious", logo:"https://i.imgur.com/scNBSlh.png", style:"", stream:"https://dzkyvlfyge.erbvr.com/PeaceTvEnglish/tracks-v1a1/mono.m3u8"},
+   {name:"ISLAM CHANNEL", category:"Religious", logo:"islam\nCHANNEL", style:"islam", stream:""},
+   {name:"ISLAM TV", category:"Religious", logo:"الإسلام", style:"istv", stream:""},
+   {name:"ALJAZEERA ENGLISH", category:"News", logo:"AJE", style:"aljazeera", stream:"https://live-hls-web-aje-fa.getaj.net/AJE/index.m3u8"},
+   {name:"CNN", category:"News", logo:"CNN", style:"cnn", stream:""},
+   {name:"BBC NEWS", category:"News", logo:"BBC\nNEWS", style:"bbc", stream:"https://d3pxo1qcgzxtxs.cloudfront.net/manifest/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-linear-amc-hlsv3/5ab832c0-311a-4705-9535-5e54ad64b21e/5.m3u8"},
+   {name:"ABC NEWS", category:"News", logo:"ABC", style:"abc", stream:""},
+   {name:"PRESS TV", category:"News", logo:"https://8upload.com/image/6885d3c1e6b4f/IMG_1461.png", style:"", stream:"https://live.presstv.co.uk/hls/presstv.m3u8"}
  ];
 
  const grid = document.getElementById("channelGrid");
@@ -321,15 +369,63 @@ button, .channel { touch-action: manipulation; }
    document.getElementById("channelCount").textContent = `${items.length} ${items.length === 1 ? "channel" : "channels"}`;
  }
 
+ function setActiveNav(id) {
+   ["navLive", "navCategory", "navSearch"].forEach(navId =>
+     document.getElementById(navId).classList.toggle("active", navId === id)
+   );
+ }
  function toggleSearch() {
    const wrap = document.getElementById("searchWrap");
    wrap.classList.toggle("show");
    if (wrap.classList.contains("show")) document.getElementById("searchInput").focus();
    else { document.getElementById("searchInput").value = ""; filterChannels(); }
  }
+ function showSearch() {
+   setActiveNav("navSearch");
+   document.getElementById("searchWrap").classList.add("show");
+   document.getElementById("searchInput").value = "";
+   document.getElementById("sectionTitle").textContent = "Search channels";
+   document.getElementById("sectionCaption").textContent = "Type a channel name to find it";
+   renderChannels(channels);
+   document.getElementById("searchInput").focus();
+ }
  function filterChannels() {
    const q = document.getElementById("searchInput").value.trim().toLowerCase();
    renderChannels(channels.filter(c => c.name.toLowerCase().includes(q)));
+ }
+ function showLive() {
+   setActiveNav("navLive");
+   document.getElementById("searchWrap").classList.remove("show");
+   document.getElementById("searchInput").value = "";
+   document.getElementById("sectionTitle").textContent = "All channels";
+   document.getElementById("sectionCaption").textContent = "Choose a channel to start watching";
+   renderChannels(channels);
+ }
+ function showCategories() {
+   setActiveNav("navCategory");
+   document.getElementById("searchWrap").classList.remove("show");
+   document.getElementById("searchInput").value = "";
+   document.getElementById("sectionTitle").textContent = "Categories";
+   document.getElementById("sectionCaption").textContent = "Browse channels by category";
+   const categories = [...new Set(channels.map(c => c.category || "Other"))];
+   grid.innerHTML = "";
+   categories.forEach(category => {
+     const count = channels.filter(c => (c.category || "Other") === category).length;
+     const card = document.createElement("button");
+     card.type = "button";
+     card.className = "channel";
+     card.style.textAlign = "left";
+     card.innerHTML = `<div class="channel-top"><div class="logo">${category === "News" ? "NEWS" : "TV"}</div><div class="channel-info"><div class="channel-name">${category}</div><div class="channel-meta">${count} ${count === 1 ? "channel" : "channels"}</div></div></div><div class="channel-bottom"><span class="live-state">Browse category</span><span class="play-hint">View →</span></div>`;
+     card.addEventListener("click", () => {
+       document.getElementById("sectionTitle").textContent = category;
+       document.getElementById("sectionCaption").textContent = "Channels in this category";
+       renderChannels(channels.filter(c => (c.category || "Other") === category));
+     });
+     grid.appendChild(card);
+   });
+   grid.classList.remove("list-view");
+   document.getElementById("emptyMessage").style.display = categories.length ? "none" : "block";
+   document.getElementById("channelCount").textContent = `${categories.length} categories`;
  }
  function toggleView() { listMode = !listMode; grid.classList.toggle("list-view", listMode); }
  function showAllChannels() {
