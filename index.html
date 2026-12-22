@@ -232,6 +232,54 @@ main { padding-bottom: 110px; }
   main { padding-bottom: calc(105px + env(safe-area-inset-bottom)); }
 }
 
+
+/* Sidebar and custom playlist settings */
+.menu-trigger { flex:0 0 auto; }
+.sidebar-backdrop {
+  position:fixed; inset:0; z-index:29; background:rgba(0,0,0,.58);
+  opacity:0; visibility:hidden; transition:.22s ease;
+}
+.sidebar-backdrop.open { opacity:1; visibility:visible; }
+.sidebar {
+  position:fixed; z-index:30; top:0; bottom:0; left:0;
+  width:min(340px,88vw); padding:calc(20px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));
+  overflow-y:auto; background:#101a2b; border-right:1px solid var(--line);
+  box-shadow:20px 0 60px #0008; transform:translateX(-105%); transition:transform .24s ease;
+}
+.sidebar.open { transform:translateX(0); }
+.sidebar-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:25px; }
+.sidebar-brand { display:flex; align-items:center; gap:11px; font-weight:800; font-size:19px; }
+.sidebar-section { margin:22px 0 10px; color:var(--muted); font-size:10px; font-weight:800; letter-spacing:1.3px; text-transform:uppercase; }
+.side-action {
+  width:100%; display:flex; align-items:center; gap:12px; padding:13px 12px;
+  margin:5px 0; border:1px solid transparent; border-radius:12px;
+  background:transparent; color:var(--text); text-align:left; cursor:pointer;
+}
+.side-action:hover,.side-action.active { background:rgba(86,165,255,.12); border-color:rgba(86,165,255,.2); }
+.side-action svg { width:20px; height:20px; flex:0 0 20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.settings-panel { display:none; margin-top:15px; padding:15px; border:1px solid var(--line); border-radius:15px; background:rgba(255,255,255,.035); }
+.settings-panel.open { display:block; }
+.settings-panel h3 { margin:0 0 7px; font-size:16px; }
+.settings-help { color:var(--muted); font-size:12px; line-height:1.5; margin:0 0 14px; }
+.settings-panel label { display:block; margin:12px 0 6px; color:#c8d4e7; font-size:12px; font-weight:650; }
+.settings-panel input {
+  width:100%; padding:11px 12px; color:var(--text); background:#0a1220;
+  border:1px solid var(--line); border-radius:10px; outline:none;
+}
+.settings-panel input:focus { border-color:var(--accent); }
+.settings-primary,.settings-secondary {
+  width:100%; margin-top:10px; padding:11px 12px; border:0; border-radius:10px;
+  font-weight:700; cursor:pointer;
+}
+.settings-primary { background:var(--accent); color:#071323; }
+.settings-secondary { background:var(--surface-3); color:var(--text); }
+.playlist-list { display:grid; gap:7px; margin-top:12px; }
+.playlist-entry { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px; background:#0b1423; border:1px solid var(--line); border-radius:10px; font-size:12px; }
+.playlist-entry button { border:0; background:transparent; color:#ff9292; cursor:pointer; padding:5px; }
+@media (min-width:900px) {
+  .sidebar { width:360px; }
+}
+
 </style>
  </head>
  <body>
@@ -245,6 +293,9 @@ main { padding-bottom: 110px; }
      <input id="searchInput" type="search" placeholder="Search channels…" aria-label="Search channels" oninput="filterChannels()">
    </div>
    <div class="tools">
+     <button class="icon-btn menu-trigger" title="Open menu" aria-label="Open menu" onclick="openSidebar()">
+       <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+     </button>
      <button class="icon-btn" title="Search channels" aria-label="Search channels" onclick="toggleSearch()">
        <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"></circle><path d="m16.2 16.2 5 5"></path></svg>
      </button>
@@ -266,6 +317,34 @@ main { padding-bottom: 110px; }
    <div class="empty" id="emptyMessage"><strong>No channels found</strong>Try another channel name.</div>
  </main>
 
+
+
+ <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+ <aside class="sidebar" id="sidebar" aria-label="Side menu" aria-hidden="true">
+   <div class="sidebar-head">
+     <div class="sidebar-brand"><div class="brand-mark">MY</div><span>MYTV Menu</span></div>
+     <button class="close" onclick="closeSidebar()" aria-label="Close menu">×</button>
+   </div>
+   <button class="side-action" onclick="showLive();closeSidebar()">
+     <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m10 9 5 3-5 3z"></path></svg> Live channels
+   </button>
+   <button class="side-action" id="settingsMenuButton" onclick="toggleSettings()">
+     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.7z"></path></svg> Settings
+   </button>
+   <div class="settings-panel" id="settingsPanel">
+     <h3>Custom playlists</h3>
+     <p class="settings-help">Add an M3U/M3U8 playlist from a URL or import a playlist file. Your saved playlists stay in this browser on this device.</p>
+     <label for="playlistName">Playlist name</label>
+     <input id="playlistName" type="text" placeholder="My playlist">
+     <label for="playlistUrl">Playlist URL</label>
+     <input id="playlistUrl" type="url" placeholder="https://example.com/playlist.m3u">
+     <button class="settings-primary" onclick="addPlaylistFromUrl()">＋ Add playlist URL</button>
+     <button class="settings-secondary" onclick="document.getElementById('playlistFile').click()">＋ Import M3U file</button>
+     <input id="playlistFile" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/vnd.apple.mpegurl" hidden onchange="addPlaylistFromFile(event)">
+     <div class="sidebar-section">Saved playlists</div>
+     <div class="playlist-list" id="playlistList"><div class="settings-help">No custom playlists added yet.</div></div>
+   </div>
+ </aside>
 
  <nav class="bottom-nav" aria-label="Main navigation">
    <button type="button" id="navLive" class="active" onclick="showLive()">
@@ -296,7 +375,7 @@ main { padding-bottom: 110px; }
 
  <script>
  // Add or edit channel stream URLs here. Use streams you are authorized to access.
- const channels = [
+ let channels = [
    {name:"MAKKAH TV", category:"Religious", logo:"https://i.imgur.com/lS1QjP3.jpeg", style:"", stream:"http://main.light-ott.net:80/play/live.php?mac=00:1A:79:00:46:AF&stream=373134&extension=ts"},
    {name:"PEACE TV", category:"Religious", logo:"https://i.imgur.com/scNBSlh.png", style:"", stream:"https://dzkyvlfyge.erbvr.com/PeaceTvEnglish/tracks-v1a1/mono.m3u8"},
    {name:"ISLAM CHANNEL", category:"Religious", logo:"islam\nCHANNEL", style:"islam", stream:""},
@@ -308,10 +387,145 @@ main { padding-bottom: 110px; }
    {name:"PRESS TV", category:"News", logo:"https://8upload.com/image/6885d3c1e6b4f/IMG_1461.png", style:"", stream:"https://live.presstv.co.uk/hls/presstv.m3u8"}
  ];
 
+
+ const DEFAULT_CHANNELS = channels.slice();
+ let customPlaylists = [];
+ let activePlaylistId = "default";
+ function activeChannels() {
+   if (activePlaylistId === "default") return DEFAULT_CHANNELS;
+   const selected = customPlaylists.find(p => p.id === activePlaylistId);
+   return selected ? selected.channels : DEFAULT_CHANNELS;
+ }
+ function refreshActiveChannels() { channels = activeChannels(); }
+
  const grid = document.getElementById("channelGrid");
  let hlsPlayer = null;
  let listMode = false;
  let toastTimer;
+
+
+ function openSidebar() {
+   document.getElementById("sidebar").classList.add("open");
+   document.getElementById("sidebarBackdrop").classList.add("open");
+   document.getElementById("sidebar").setAttribute("aria-hidden", "false");
+   renderPlaylistList();
+ }
+ function closeSidebar() {
+   document.getElementById("sidebar").classList.remove("open");
+   document.getElementById("sidebarBackdrop").classList.remove("open");
+   document.getElementById("sidebar").setAttribute("aria-hidden", "true");
+ }
+ function toggleSettings() {
+   document.getElementById("settingsPanel").classList.toggle("open");
+   document.getElementById("settingsMenuButton").classList.toggle("active");
+   renderPlaylistList();
+ }
+ function parseM3U(text) {
+   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+   const parsed = [];
+   let info = null;
+   for (const rawLine of lines) {
+     const line = rawLine.trim();
+     if (!line) continue;
+     if (line.startsWith("#EXTINF")) {
+       const name = line.includes(",") ? line.slice(line.lastIndexOf(",") + 1).trim() : "Unnamed channel";
+       const attr = key => {
+         const match = line.match(new RegExp(key + '="([^"]*)"'));
+         return match ? match[1] : "";
+       };
+       info = { name: name || "Unnamed channel", logo: attr("tvg-logo"), category: attr("group-title") || "Other", style: "" };
+     } else if (!line.startsWith("#")) {
+       parsed.push({ ...(info || { name: line, logo: "", category: "Other", style: "" }), stream: line });
+       info = null;
+     }
+   }
+   return parsed;
+ }
+ function saveCustomPlaylists() {
+   try { localStorage.setItem("mytv_custom_playlists_v1", JSON.stringify(customPlaylists)); }
+   catch (error) { toast("Could not save playlists in this browser."); }
+ }
+ function renderPlaylistList() {
+   const list = document.getElementById("playlistList");
+   if (!list) return;
+   list.innerHTML = "";
+   if (!customPlaylists.length) {
+     list.innerHTML = '<div class="settings-help">No custom playlists added yet.</div>';
+     return;
+   }
+   customPlaylists.forEach(playlist => {
+     const row = document.createElement("div");
+     row.className = "playlist-entry";
+     const choose = document.createElement("button");
+     choose.style.cssText = "color:var(--text);text-align:left;flex:1;overflow-wrap:anywhere";
+     choose.textContent = `${playlist.name} · ${playlist.channels.length} channels`;
+     choose.onclick = () => {
+       activePlaylistId = playlist.id;
+       refreshActiveChannels();
+       document.getElementById("sectionTitle").textContent = playlist.name;
+       document.getElementById("sectionCaption").textContent = "Channels from this playlist";
+       document.getElementById("searchWrap").classList.remove("show");
+       setActiveNav("navLive");
+       renderChannels(channels);
+       closeSidebar();
+     };
+     const remove = document.createElement("button");
+     remove.type = "button"; remove.textContent = "Remove"; remove.setAttribute("aria-label", `Remove ${playlist.name}`);
+     remove.onclick = () => {
+       customPlaylists = customPlaylists.filter(p => p.id !== playlist.id);
+       if (activePlaylistId === playlist.id) { activePlaylistId = "default"; refreshActiveChannels(); showLive(); }
+       saveCustomPlaylists(); renderPlaylistList(); toast("Playlist removed.");
+     };
+     row.append(choose, remove);
+     list.appendChild(row);
+   });
+ }
+ function addCustomPlaylist(name, playlistChannels, source) {
+   if (!playlistChannels.length) { toast("No channels were found in that playlist."); return; }
+   const id = "pl_" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+   customPlaylists.push({ id, name: name || "My playlist", source: source || "", channels: playlistChannels });
+   saveCustomPlaylists();
+   activePlaylistId = id;
+   refreshActiveChannels();
+   document.getElementById("sectionTitle").textContent = name || "My playlist";
+   document.getElementById("sectionCaption").textContent = "Channels from this playlist";
+   setActiveNav("navLive");
+   renderChannels(channels);
+   renderPlaylistList();
+   toast(`Added ${playlistChannels.length} channels.`);
+ }
+ async function addPlaylistFromUrl() {
+   const url = document.getElementById("playlistUrl").value.trim();
+   const name = document.getElementById("playlistName").value.trim();
+   if (!url) { toast("Enter a playlist URL first."); return; }
+   try {
+     const response = await fetch(url);
+     if (!response.ok) throw new Error("Request failed");
+     const text = await response.text();
+     const parsed = parseM3U(text);
+     addCustomPlaylist(name || "Online playlist", parsed, url);
+     document.getElementById("playlistUrl").value = "";
+   } catch (error) {
+     toast("Could not load playlist URL. The server may block browser access (CORS). Try importing the M3U file instead.");
+   }
+ }
+ async function addPlaylistFromFile(event) {
+   const file = event.target.files && event.target.files[0];
+   if (!file) return;
+   try {
+     const text = await file.text();
+     const parsed = parseM3U(text);
+     const name = document.getElementById("playlistName").value.trim() || file.name.replace(/\.(m3u8?|txt)$/i, "");
+     addCustomPlaylist(name, parsed, "");
+     event.target.value = "";
+   } catch (error) { toast("Could not read this playlist file."); }
+ }
+ function loadCustomPlaylists() {
+   try {
+     const saved = JSON.parse(localStorage.getItem("mytv_custom_playlists_v1") || "[]");
+     if (Array.isArray(saved)) customPlaylists = saved.filter(p => p && typeof p.id === "string" && Array.isArray(p.channels));
+   } catch (error) { customPlaylists = []; }
+ }
 
  function renderChannels(items = channels) {
    grid.innerHTML = "";
@@ -381,6 +595,7 @@ main { padding-bottom: 110px; }
    else { document.getElementById("searchInput").value = ""; filterChannels(); }
  }
  function showSearch() {
+   refreshActiveChannels();
    setActiveNav("navSearch");
    document.getElementById("searchWrap").classList.add("show");
    document.getElementById("searchInput").value = "";
@@ -394,6 +609,7 @@ main { padding-bottom: 110px; }
    renderChannels(channels.filter(c => c.name.toLowerCase().includes(q)));
  }
  function showLive() {
+   activePlaylistId = "default"; refreshActiveChannels();
    setActiveNav("navLive");
    document.getElementById("searchWrap").classList.remove("show");
    document.getElementById("searchInput").value = "";
@@ -402,6 +618,7 @@ main { padding-bottom: 110px; }
    renderChannels(channels);
  }
  function showCategories() {
+   refreshActiveChannels();
    setActiveNav("navCategory");
    document.getElementById("searchWrap").classList.remove("show");
    document.getElementById("searchInput").value = "";
@@ -476,6 +693,7 @@ main { padding-bottom: 110px; }
      e.preventDefault(); closePlayer();
    }
  });
+ loadCustomPlaylists();
  renderChannels();
  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
