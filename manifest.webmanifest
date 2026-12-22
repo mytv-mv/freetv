@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "MYTV — Live Channels",
+  "short_name": "MYTV",
+  "description": "Your live television, all in one place.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080c16",
+  "theme_color": "#090d18",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
